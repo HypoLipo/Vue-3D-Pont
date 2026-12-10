@@ -62,14 +62,12 @@
       max-height: 90vh;
       text-align: center;
     }
-    #close-btn {
-      padding: 8px 18px;
-      border: none;
+    #modal img {
+      max-width: 100%;
+      max-height: 75vh;
       border-radius: 6px;
-      background: #007bff;
-      color: #ffffff;
-      font-size: 15px;
-      cursor: pointer;
+      display: block;
+      margin: 0 auto 10px;
     }
   </style>
 </head>
@@ -84,7 +82,6 @@
     shadow-softness="0.5"
     exposure="0.4">
 
-    <!-- Exemple de points colorés : ajustez data-position ("x y z") et data-normal -->
     <button class="hotspot rouge" slot="hotspot-1"
       data-position="-0.00 1.45 -0.12"
       data-normal="-1.00 0.00 0.00"
@@ -195,146 +192,29 @@
   <div id="modal">
     <div id="modal-box">
       <h3 id="modal-titre" style="margin-top:0;"></h3>
-      <div id="modal-viewer-photo" style="overflow:hidden; max-width:85vw; max-height:70vh; border-radius:6px; margin:0 auto 10px; background:#15181e; display:flex; align-items:center; justify-content:center;">
-        <img id="modal-img" src="" alt="" style="max-width:100%; max-height:70vh; border-radius:6px; display:block; transition:transform 0.12s ease-out; transform-origin:center center; cursor:zoom-in;" />
-      </div>
-      <div id="modal-zoom" style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:10px;">
-        <button id="zoom-out-btn" type="button">🔍 -</button>
-        <span id="zoom-taux">100%</span>
-        <button id="zoom-in-btn" type="button">🔍 +</button>
-        <button id="zoom-reset-btn" type="button">Réinitialiser</button>
-      </div>
-      <div id="modal-nav" style="display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:12px;">
+      <img id="modal-img" src="" alt="" />
+      <div id="modal-nav" style="display:flex; align-items:center; justify-content:center; gap:12px;">
         <button id="prev-btn" type="button">◀ Précédent</button>
         <span id="modal-compteur">1 / 1</span>
         <button id="next-btn" type="button">Suivant ▶</button>
       </div>
-      <button id="close-btn" type="button">Fermer</button>
     </div>
   </div>
-
-  <script>
-    const viewer = document.getElementById('viewer');
-
-    // Déplace la cible du zoom vers le point 3D sous le curseur à la molette
-    viewer.addEventListener('wheel', (event) => {
-      const rect = viewer.getBoundingClientRect();
-      const hit = viewer.positionAndNormalFromPoint(
-        event.clientX - rect.left,
-        event.clientY - rect.top
-      );
-      if (hit) {
-        const { x, y, z } = hit.position;
-        viewer.cameraTarget = `${x}m ${y}m ${z}m`;
-      }
-    }, { passive: true });
-
-    // Outil de relevé des coordonnées au clic (à retirer une fois vos points placés)
-    viewer.addEventListener('click', (event) => {
-      const rect = viewer.getBoundingClientRect();
-      const hit = viewer.positionAndNormalFromPoint(
-        event.clientX - rect.left,
-        event.clientY - rect.top
-      );
-      if (hit) {
-        const pos = `${hit.position.x.toFixed(2)} ${hit.position.y.toFixed(2)} ${hit.position.z.toFixed(2)}`;
-        const norm = `${hit.normal.x.toFixed(2)} ${hit.normal.y.toFixed(2)} ${hit.normal.z.toFixed(2)}`;
-        console.log(`data-position="${pos}" data-normal="${norm}"`);
-      }
-    });
-  </script>
 
   <script>
     const modal = document.getElementById('modal');
     const modalImg = document.getElementById('modal-img');
     const modalTitre = document.getElementById('modal-titre');
-    const closeBtn = document.getElementById('close-btn');
     const modalCompteur = document.getElementById('modal-compteur');
     const modalNav = document.getElementById('modal-nav');
     const prevBtn = document.getElementById('prev-btn');
     const nextBtn = document.getElementById('next-btn');
 
-    const zoomOutBtn = document.getElementById('zoom-out-btn');
-    const zoomInBtn = document.getElementById('zoom-in-btn');
-    const zoomResetBtn = document.getElementById('zoom-reset-btn');
-    const zoomTaux = document.getElementById('zoom-taux');
-    const viewerPhoto = document.getElementById('modal-viewer-photo');
-
     let photosCourantes = [];
     let indexCourant = 0;
 
-    let zoomNiveau = 1;
-    let panX = 0;
-    let panY = 0;
-
-    function appliquerZoom() {
-      modalImg.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomNiveau})`;
-      modalImg.style.cursor = zoomNiveau > 1 ? 'grab' : 'zoom-in';
-      zoomTaux.textContent = `${Math.round(zoomNiveau * 100)}%`;
-    }
-
-    function reinitialiserZoom() {
-      zoomNiveau = 1;
-      panX = 0;
-      panY = 0;
-      appliquerZoom();
-    }
-
-    zoomInBtn.addEventListener('click', () => {
-      zoomNiveau = Math.min(4, +(zoomNiveau + 0.5).toFixed(2));
-      appliquerZoom();
-    });
-
-    zoomOutBtn.addEventListener('click', () => {
-      zoomNiveau = Math.max(1, +(zoomNiveau - 0.5).toFixed(2));
-      if (zoomNiveau === 1) { panX = 0; panY = 0; }
-      appliquerZoom();
-    });
-
-    zoomResetBtn.addEventListener('click', reinitialiserZoom);
-
-    // Zoom à la molette sur la photo dans la modale
-    viewerPhoto.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.35 : -0.35;
-      zoomNiveau = Math.min(4, Math.max(1, +(zoomNiveau + delta).toFixed(2)));
-      if (zoomNiveau === 1) { panX = 0; panY = 0; }
-      appliquerZoom();
-    }, { passive: false });
-
-    // Clic sur la photo : zoom rapide si à 100%, sinon déplacement (drag) si zoomé
-    let enDeplacement = false;
-    let debutX = 0;
-    let debutY = 0;
-
-    modalImg.addEventListener('mousedown', (e) => {
-      if (zoomNiveau === 1) {
-        zoomNiveau = 2;
-        appliquerZoom();
-        return;
-      }
-      enDeplacement = true;
-      debutX = e.clientX - panX;
-      debutY = e.clientY - panY;
-      modalImg.style.cursor = 'grabbing';
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      if (!enDeplacement) return;
-      panX = e.clientX - debutX;
-      panY = e.clientY - debutY;
-      appliquerZoom();
-    });
-
-    window.addEventListener('mouseup', () => {
-      if (!enDeplacement) return;
-      enDeplacement = false;
-      modalImg.style.cursor = zoomNiveau > 1 ? 'grab' : 'zoom-in';
-    });
-
     function afficherPhoto() {
       modalImg.src = photosCourantes[indexCourant];
-      reinitialiserZoom();
       modalCompteur.textContent = `${indexCourant + 1} / ${photosCourantes.length}`;
       const plusieurs = photosCourantes.length > 1;
       modalNav.style.display = plusieurs ? 'flex' : 'none';
@@ -371,14 +251,8 @@
       }
     });
 
-    function fermerModale() {
-      modal.classList.remove('open');
-      reinitialiserZoom();
-    }
-
-    closeBtn.addEventListener('click', fermerModale);
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) fermerModale();
+      if (e.target === modal) modal.classList.remove('open');
     });
   </script>
 </body>
