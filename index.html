@@ -2,24 +2,46 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vue 3D Interactive Hors-Ligne</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#6e7073" />
+  <title>Vue 3D Interactive</title>
   <script type="module" src="./model-viewer.min.js"></script>
   <style>
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
       font-family: sans-serif;
       background: #6e7073;
       color: #fff;
     }
     model-viewer {
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       background: #6e7073;
       filter: contrast(1.5);
+    }
+
+    /* Bouton plein écran discret */
+    #fs-btn {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top));
+      right: calc(10px + env(safe-area-inset-right));
+      z-index: 5;
+      padding: 7px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      background: rgba(34, 38, 46, 0.72);
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
     }
 
     /* Point coloré cliquable */
@@ -28,7 +50,7 @@
       height: 22px;
       border-radius: 50%;
       border: 2px solid #485055;
-      background: #ff3b30; /* Couleur du point */
+      background: #ff3b30;
       cursor: pointer;
       box-shadow: 0 2px 8px rgba(0,0,0,0.5);
     }
@@ -59,12 +81,12 @@
       padding: 14px;
       border-radius: 10px;
       max-width: 90vw;
-      max-height: 90vh;
+      max-height: 90dvh;
       text-align: center;
     }
     #modal img {
       max-width: 100%;
-      max-height: 75vh;
+      max-height: 75dvh;
       border-radius: 6px;
       display: block;
       margin: 0 auto 10px;
@@ -72,6 +94,8 @@
   </style>
 </head>
 <body>
+
+  <button id="fs-btn" type="button" aria-label="Basculer en plein écran">⛶ Plein écran</button>
 
   <model-viewer
     id="viewer"
@@ -169,7 +193,7 @@
     <button class="hotspot rose" slot="hotspot-13"
       data-position="5.31 1.20 -0.70"
       data-normal="0.00 1.00 0.00"
-      data-photo="./Lien 04 - Piste de Gauche avec Traverse AR.jpg"
+      data-photo="./Lien 04 - Poteau 04.jpg"
       data-titre="Lien Piste G avec Traverse AR 3-3">
     </button>
 
@@ -202,6 +226,35 @@
   </div>
 
   <script>
+    const fsBtn = document.getElementById('fs-btn');
+
+    function majBoutonPleinEcran() {
+      const actif = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      fsBtn.textContent = actif ? '✕ Quitter' : '⛶ Plein écran';
+    }
+
+    fsBtn.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          const cible = document.documentElement;
+          if (cible.requestFullscreen) {
+            await cible.requestFullscreen();
+          } else if (cible.webkitRequestFullscreen) {
+            cible.webkitRequestFullscreen();
+          }
+        } else if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (e) {
+        // Ignoré si le navigateur bloque le plein écran (ex. certains modes intégrés)
+      }
+    });
+
+    document.addEventListener('fullscreenchange', majBoutonPleinEcran);
+    document.addEventListener('webkitfullscreenchange', majBoutonPleinEcran);
+
     const modal = document.getElementById('modal');
     const modalImg = document.getElementById('modal-img');
     const modalTitre = document.getElementById('modal-titre');
